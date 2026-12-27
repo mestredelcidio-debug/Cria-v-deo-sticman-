@@ -9,6 +9,10 @@ on:
       - ".github/workflows/build-character.yml"
   workflow_dispatch:
 
+concurrency:
+  group: protagonist-v2-build
+  cancel-in-progress: true
+
 jobs:
   build-character:
     runs-on: ubuntu-latest
