@@ -33,7 +33,7 @@ jobs:
 
       - name: Render preview animation
         run: |
-          blender --background --factory-startup --python-exit-code 1 pipeline_output/protagonista_v2.blend --python-expr "import bpy, os; s=bpy.context.scene; s.render.resolution_percentage=50; s.render.image_settings.file_format='PNG'; s.render.filepath=os.path.abspath('pipeline_output/frame_'); s.frame_start=1; s.frame_end=33; bpy.ops.render.render(animation=True)"
+          blender --background --factory-startup --python-exit-code 1 pipeline_output/protagonista_v2.blend --python-expr "import bpy, os; s=bpy.context.scene; s.render.resolution_percentage=35; s.render.image_settings.file_format='PNG'; s.render.filepath=os.path.abspath('pipeline_output/frame_'); s.frame_start=1; s.frame_end=33; bpy.ops.render.render(animation=True)"
           ffmpeg -y -framerate 24 -i pipeline_output/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -movflags +faststart pipeline_output/protagonista_v2_preview.mp4
           test -s pipeline_output/protagonista_v2_preview.mp4
 
