@@ -1,0 +1,56 @@
+name: Stickman 5-second preview
+
+on:
+  push:
+    branches:
+      - preview-5-seconds
+    paths:
+      - ".github/workflows/preview-5s.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+    steps:
+      - name: Checkout preview branch
+        uses: actions/checkout@v4
+
+      - name: Install Blender and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg python3-numpy libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri libx11-6 libxxf86vm1 libxfixes3 libxrender1
+          blender --version
+          ffmpeg -version | head -n 1
+
+      - name: Build protagonist
+        run: |
+          mkdir -p pipeline_output/story_frames
+          blender --background --factory-startup --python-exit-code 1 --python pipeline/blender/create_protagonist_v2.py
+          test -s pipeline_output/protagonista_v2.blend
+
+      - name: Render only first five seconds
+        run: |
+          sed 's/scene.frame_end = 519/scene.frame_end = 60/' pipeline/blender/render_story.py > pipeline/blender/render_story_preview.py
+          blender --background --python-exit-code 1 pipeline_output/protagonista_v2.blend --python pipeline/blender/render_story_preview.py
+          test -s pipeline_output/story_frames/frame_0060.png
+
+      - name: Encode preview MP4 with original narration
+        run: |
+          ffmpeg -y -framerate 12 -start_number 1 -i pipeline_output/story_frames/frame_%04d.png -frames:v 60 -vf "scale=720:1280:flags=lanczos,fps=24,format=yuv420p" -c:v libx264 -preset veryfast -crf 22 -an pipeline_output/stickman_preview_silent.mp4
+          ffmpeg -y -i pipeline_output/stickman_preview_silent.mp4 -i public/assets/audio_discurso.mp3 -t 5 -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 128k -shortest -movflags +faststart pipeline_output/stickman_preview_5s.mp4
+          test -s pipeline_output/stickman_preview_5s.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height -of json pipeline_output/stickman_preview_5s.mp4
+
+      - name: Upload five-second preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: stickman-5-second-preview
+          path: pipeline_output/stickman_preview_5s.mp4
+          if-no-files-found: error
+          retention-days: 14
