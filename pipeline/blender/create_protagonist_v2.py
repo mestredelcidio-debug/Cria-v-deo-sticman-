@@ -6,7 +6,8 @@ import math
 import os
 from mathutils import Vector
 
-OUT_DIR = os.path.abspath("//pipeline_output")
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+OUT_DIR = os.path.join(REPO_ROOT, "pipeline_output")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 # Limpar cena
