@@ -1,0 +1,24 @@
+{
+  "project": "stickman-open-source-film-pipeline",
+  "character": {
+    "id": "protagonist-v2",
+    "visual_identity": "humanoide preto fosco volumétrico, moletom grafite com capuz, calça cargo preta e tênis robustos",
+    "continuity": "manter a mesma escala, roupa, materiais e proporções em todos os planos",
+    "initial_asset_script": "pipeline/blender/create_protagonist_v2.py",
+    "export_targets": ["blend", "glb"]
+  },
+  "delivery": {
+    "aspect_ratio": "9:16",
+    "fps": 24,
+    "audio_policy": "preservar a narração original; não regravar nem alterar a velocidade",
+    "scene_policy": "cada fala deve ter um intervalo de tempo e uma ação visual correspondente"
+  },
+  "tools": {
+    "3d": "Blender",
+    "ai_orchestration": "ComfyUI",
+    "video_generation_optional": "LTX-2 (confirmar licença dos pesos e requisitos antes de uso)",
+    "assembly": "FFmpeg",
+    "transcription_optional": "Whisper"
+  },
+  "status": "scaffold-created; blender script not yet executed or validated"
+}
