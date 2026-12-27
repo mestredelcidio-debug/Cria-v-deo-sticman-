@@ -194,7 +194,7 @@ for name, loc, power, size, color in [
     aim(light, (0,0,1.2))
 
 scene = bpy.context.scene
-scene.render.engine = "BLENDER_EEVEE_NEXT"
+scene.render.engine = "BLENDER_EEVEE"
 scene.render.resolution_x = 1080
 scene.render.resolution_y = 1920
 scene.render.resolution_percentage = 50
