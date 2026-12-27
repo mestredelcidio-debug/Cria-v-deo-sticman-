@@ -1,0 +1,47 @@
+name: Inspect open-source 3D character assets
+
+on:
+  push:
+    branches:
+      - feature/open-source-3d-pipeline
+    paths:
+      - "pipeline/blender/inspect_mesh2motion_assets.py"
+      - ".github/workflows/inspect-3d-assets.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+          blender --version
+      - name: Download CC0 character and animation source files
+        run: |
+          mkdir -p external_assets
+          curl -fL https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-assets/main/3d-models/model-human.blend -o external_assets/model-human.blend
+          curl -fL https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-assets/main/rigs/rig-human.blend -o external_assets/rig-human.blend
+          curl -fL https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-assets/main/rigs/human/locomotion/animation-human-walk.blend -o external_assets/animation-human-walk.blend
+          curl -fL https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-assets/main/rigs/human/idles/animation-human-idle-subtle.blend -o external_assets/animation-human-idle-subtle.blend
+          curl -fL https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-assets/main/rigs/human/activities/animation-human-pick-up.blend -o external_assets/animation-human-pick-up.blend
+          curl -fL https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-assets/main/rigs/human/activities/animation-human-open-door.blend -o external_assets/animation-human-open-door.blend
+          du -h external_assets/*
+      - name: Inspect rigs, actions and render a model preview
+        run: |
+          blender --background --factory-startup --python-exit-code 1 --python pipeline/blender/inspect_mesh2motion_assets.py
+          test -s pipeline_output/mesh2motion_validation/asset_inspection.json
+          test -s pipeline_output/mesh2motion_validation/mesh2motion_model_preview.png
+      - name: Upload inspection report and preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: mesh2motion-asset-validation
+          path: pipeline_output/mesh2motion_validation/
+          if-no-files-found: error
+          retention-days: 14
