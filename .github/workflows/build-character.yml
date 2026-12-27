@@ -1,0 +1,46 @@
+name: Build 3D protagonist V2
+
+on:
+  push:
+    branches:
+      - feature/open-source-3d-pipeline
+    paths:
+      - "pipeline/blender/**"
+      - ".github/workflows/build-character.yml"
+  workflow_dispatch:
+
+jobs:
+  build-character:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Blender and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg
+          blender --version
+          ffmpeg -version | head -n 1
+
+      - name: Create character scene and export GLB
+        run: |
+          mkdir -p pipeline_output
+          blender --background --python pipeline/blender/create_protagonist_v2.py
+
+      - name: Render preview animation
+        run: |
+          blender --background pipeline_output/protagonista_v2.blend             --python-expr "import bpy; s=bpy.context.scene; s.render.resolution_percentage=50; s.render.image_settings.file_format='PNG'; s.render.filepath='//pipeline_output/frame_'; s.frame_start=1; s.frame_end=33; bpy.ops.render.render(animation=True)"
+          ffmpeg -y -framerate 24 -i pipeline_output/frame_%04d.png             -c:v libx264 -pix_fmt yuv420p -movflags +faststart             pipeline_output/protagonista_v2_preview.mp4
+
+      - name: Upload Blender, GLB and preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: protagonist-v2-build
+          path: |
+            pipeline_output/protagonista_v2.blend
+            pipeline_output/protagonista_v2.glb
+            pipeline_output/protagonista_v2_preview.mp4
+          if-no-files-found: error
+          retention-days: 14
