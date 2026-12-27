@@ -1,6 +1,0 @@
-{
-  "name": "Chute Voador 2D",
-  "description": "Animação 2D simples de um boneco palito dando um chute voador em fundo branco.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
