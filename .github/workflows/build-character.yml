@@ -24,7 +24,7 @@ jobs:
       - name: Install Blender and FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender ffmpeg python3-numpy
+          sudo apt-get install -y blender ffmpeg python3-numpy libegl1 libgl1 libx11-6 libxxf86vm1 libxfixes3 libxrender1
           blender --background --factory-startup --python-expr "import sys; print('Blender Python:', sys.version); print('Python paths:', sys.path)"
           blender --version
           ffmpeg -version | head -n 1
