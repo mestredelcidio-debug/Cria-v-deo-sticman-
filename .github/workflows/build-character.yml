@@ -1,4 +1,4 @@
-name: Build 3D protagonist V2
+name: Build narrated Stickman 3D film
 
 on:
   push:
@@ -14,9 +14,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-character:
+  build-film:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 90
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,31 +26,45 @@ jobs:
       - name: Install Blender and FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender ffmpeg python3-numpy libegl1 libgl1 libx11-6 libxxf86vm1 libxfixes3 libxrender1
-          blender --background --factory-startup --python-expr "import sys; print('Blender Python:', sys.version); print('Python paths:', sys.path)"
+          sudo apt-get install -y blender ffmpeg python3-numpy libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri libx11-6 libxxf86vm1 libxfixes3 libxrender1
           blender --version
           ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
 
-      - name: Create character scene and export GLB
+      - name: Build protagonist and export editable assets
         run: |
           mkdir -p pipeline_output
           blender --background --factory-startup --python-exit-code 1 --python pipeline/blender/create_protagonist_v2.py
           test -s pipeline_output/protagonista_v2.blend
           test -s pipeline_output/protagonista_v2.glb
 
-      - name: Render preview animation
+      - name: Render all 9 narrated storyboard scenes
         run: |
-          blender --background --factory-startup --python-exit-code 1 pipeline_output/protagonista_v2.blend --python-expr "import bpy, os; s=bpy.context.scene; s.render.resolution_percentage=35; s.render.image_settings.file_format='PNG'; s.render.filepath=os.path.abspath('pipeline_output/frame_'); s.frame_start=1; s.frame_end=33; bpy.ops.render.render(animation=True)"
-          ffmpeg -y -framerate 24 -i pipeline_output/frame_%04d.png -c:v libx264 -pix_fmt yuv420p -movflags +faststart pipeline_output/protagonista_v2_preview.mp4
-          test -s pipeline_output/protagonista_v2_preview.mp4
+          mkdir -p pipeline_output/story_frames
+          blender --background --python-exit-code 1 pipeline_output/protagonista_v2.blend --python pipeline/blender/render_story.py
+          test -s pipeline_output/nao_se_entregue_story.blend
+          test -s pipeline_output/story_frames/frame_0001.png
+          test -s pipeline_output/story_frames/frame_0519.png
 
-      - name: Upload Blender, GLB and preview
+      - name: Encode vertical MP4 and preserve original narration
+        run: |
+          ffmpeg -y -framerate 12 -start_number 1 -i pipeline_output/story_frames/frame_%04d.png \
+            -vf "scale=720:1280:flags=lanczos,fps=24,format=yuv420p" \
+            -c:v libx264 -preset veryfast -crf 20 -an pipeline_output/nao_se_entregue_silent.mp4
+          ffmpeg -y -i pipeline_output/nao_se_entregue_silent.mp4 -i public/assets/audio_discurso.mp3 \
+            -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -shortest \
+            -movflags +faststart pipeline_output/nao_se_entregue_final.mp4
+          test -s pipeline_output/nao_se_entregue_final.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height,r_frame_rate -of json pipeline_output/nao_se_entregue_final.mp4
+
+      - name: Upload editable assets and finished film
         uses: actions/upload-artifact@v4
         with:
-          name: protagonist-v2-build
+          name: stickman-narrated-film
           path: |
             pipeline_output/protagonista_v2.blend
             pipeline_output/protagonista_v2.glb
-            pipeline_output/protagonista_v2_preview.mp4
+            pipeline_output/nao_se_entregue_story.blend
+            pipeline_output/nao_se_entregue_final.mp4
           if-no-files-found: error
           retention-days: 14
