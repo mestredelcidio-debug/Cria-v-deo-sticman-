@@ -1,5 +1,5 @@
 # Blender Python — protagonista 3D versão 2
-# Execute no Blender 4.x (Scripting > Run Script).
+# Execute no Blender 5.x+ (Scripting > Run Script); export GLB requer NumPy disponível no Python do Blender.
 # Cria uma personagem estilizada segmentada, com roupa, armature e caminhada simples.
 import bpy
 import math
