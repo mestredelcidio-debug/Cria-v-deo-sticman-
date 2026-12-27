@@ -307,14 +307,6 @@ camera_key(478, (2.6,-5.6,1.4), (0,1.0,1.25), 48)
 camera_key(519, (1.7,-4.0,1.35), (0,1.0,1.25), 42)
 
 # Smooth camera and body motion, with deterministic easing.
-for obj in (camera, rig):
-    if obj.animation_data and obj.animation_data.action:
-        for fc in obj.animation_data.action.fcurves:
-            for kp in fc.keyframe_points:
-                kp.interpolation = "BEZIER"
-for frame in range(1, scene.frame_end + 1):
-    scene.frame_set(frame)
-
 scene.render.filepath = os.path.join(FRAMES, "frame_")
 scene.frame_set(1)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "nao_se_entregue_story.blend"))
