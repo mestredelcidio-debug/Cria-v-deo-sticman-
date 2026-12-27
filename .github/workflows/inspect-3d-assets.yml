@@ -18,10 +18,10 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - name: Install Blender
+      - name: Install Blender and headless rendering libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender libegl1 libgl1 libglx-mesa0 libxrender1 libxi6 libxkbcommon0
           blender --version
       - name: Download CC0 character and animation source files
         run: |
@@ -34,6 +34,9 @@ jobs:
           curl -fL https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-assets/main/rigs/human/activities/animation-human-open-door.blend -o external_assets/animation-human-open-door.blend
           du -h external_assets/*
       - name: Inspect rigs, actions and render a model preview
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          MESA_GL_VERSION_OVERRIDE: "3.3"
         run: |
           blender --background --factory-startup --python-exit-code 1 --python pipeline/blender/inspect_mesh2motion_assets.py
           test -s pipeline_output/mesh2motion_validation/asset_inspection.json
