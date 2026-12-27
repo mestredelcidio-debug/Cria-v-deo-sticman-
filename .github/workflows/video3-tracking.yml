@@ -1,0 +1,59 @@
+name: Video 3 — continuous tracking Stickman film
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: video3-tracking-independent
+  cancel-in-progress: false
+
+jobs:
+  render-video3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+    steps:
+      - name: Checkout selected production branch
+        uses: actions/checkout@v4
+
+      - name: Install Blender and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg python3-numpy libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri libx11-6 libxxf86vm1 libxfixes3 libxrender1
+          blender --version
+          ffmpeg -version | head -n 1
+
+      - name: Build the approved adult 3D Stickman
+        run: |
+          mkdir -p pipeline_output
+          blender --background --factory-startup --python-exit-code 1 --python pipeline/blender/create_protagonist_v2.py
+          test -s pipeline_output/protagonista_v2.blend
+
+      - name: Render continuous tracking shot
+        run: |
+          blender --background --python-exit-code 1 pipeline_output/protagonista_v2.blend --python pipeline/video3/render_tracking_video3.py
+          test -s pipeline_output_video3/video3_tracking.blend
+          test -s pipeline_output_video3/frames/frame_0001.png
+          test -s pipeline_output_video3/frames/frame_0519.png
+
+      - name: Encode MP4 and preserve the original narration
+        run: |
+          ffmpeg -y -framerate 12 -start_number 1 -i pipeline_output_video3/frames/frame_%04d.png \
+            -vf "scale=720:1280:flags=lanczos,fps=24,format=yuv420p" \
+            -c:v libx264 -preset veryfast -crf 19 -an pipeline_output_video3/video3_silent.mp4
+          ffmpeg -y -i pipeline_output_video3/video3_silent.mp4 -i public/assets/audio_discurso.mp3 \
+            -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -shortest \
+            -movflags +faststart pipeline_output_video3/video3_tracking_final.mp4
+          test -s pipeline_output_video3/video3_tracking_final.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height,r_frame_rate -of json pipeline_output_video3/video3_tracking_final.mp4
+
+      - name: Upload editable project and finished video
+        uses: actions/upload-artifact@v4
+        with:
+          name: video3-adult-stickman-tracking-film
+          path: |
+            pipeline_output_video3/video3_tracking.blend
+            pipeline_output_video3/video3_tracking_final.mp4
+          if-no-files-found: error
+          retention-days: 14
