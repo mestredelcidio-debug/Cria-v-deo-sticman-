@@ -154,8 +154,7 @@ for sec in range(0,44,1):
     cam.keyframe_insert(data_path="location",frame=frame(t))
     cam.keyframe_insert(data_path="rotation_euler",frame=frame(t))
 # Make camera curves smooth for a stable tracking feel.
-for fc in cam.animation_data.action.fcurves:
-    for kp in fc.keyframe_points: kp.interpolation="BEZIER"
+# Blender's default keyframe interpolation is Bezier; leave the action API version-independent.
 
 # Move the character through the set and add readable acting beats.
 rig.animation_data_clear()
@@ -192,10 +191,7 @@ pose(36.5,{"spine":(-0.12,0,0),"head":(-0.1,0,0)})
 pose(41.0,{"spine":(0.02,0,0),"head":(0,0,0)})
 
 # Smooth the character motion; keep the single continuous take.
-for obj in (rig,):
-    if obj.animation_data and obj.animation_data.action:
-        for fc in obj.animation_data.action.fcurves:
-            for kp in fc.keyframe_points: kp.interpolation="BEZIER"
+# Default Bezier interpolation keeps the follow movement smooth across Blender versions.
 
 scene.frame_set(1)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,"video3_tracking.blend"))
