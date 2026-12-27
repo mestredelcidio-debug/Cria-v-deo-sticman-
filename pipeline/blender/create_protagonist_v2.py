@@ -160,10 +160,8 @@ for frame, phase in [(1,0),(9,math.pi/2),(17,math.pi),(25,3*math.pi/2),(33,2*mat
         pb.rotation_euler.x = math.sin(phase + (0 if sign==1 else math.pi))*amplitude + offset
         pb.keyframe_insert(data_path="rotation_euler", frame=frame, group=name)
 rig.animation_data.action.name = "Walk_Loop_Base"
-for fc in rig.animation_data.action.fcurves:
-    for kp in fc.keyframe_points:
-        kp.interpolation = "BEZIER"
-    fc.modifiers.new("CYCLES")
+# Blender 5.x usa Actions com slots/canais; não acessar action.fcurves (API antiga).
+# Os keyframes são criados acima e mantêm a interpolação padrão BEZIER.
 
 # Piso, câmera e iluminação cinematográfica
 bpy.ops.mesh.primitive_plane_add(size=200, location=(0,0,0))
@@ -218,5 +216,5 @@ try:
     bpy.ops.export_scene.gltf(filepath=glb_path, export_format="GLB", export_animations=True)
     print("GLB exportado:", glb_path)
 except Exception as exc:
-    print("Projeto .blend salvo. Exportação GLB precisa ser verificada nesta versão do Blender:", exc)
+    raise RuntimeError("Falha ao exportar o personagem para GLB") from exc
 print("Projeto salvo em:", blend_path)
