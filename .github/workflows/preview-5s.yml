@@ -38,7 +38,7 @@ jobs:
         run: |
           sed -e 's/scene.frame_end = 519/scene.frame_end = 60/' -e '/scene.frame_end = 60/a scene.frame_step = 5' pipeline/blender/render_story.py > pipeline/blender/render_story_preview.py
           blender --background --python-exit-code 1 pipeline_output/protagonista_v2.blend --python pipeline/blender/render_story_preview.py
-          test -s pipeline_output/story_frames/frame_0060.png
+          test -s pipeline_output/story_frames/frame_0056.png
 
       - name: Encode preview MP4 with original narration
         run: |
