@@ -36,13 +36,13 @@ jobs:
 
       - name: Render only first five seconds
         run: |
-          sed 's/scene.frame_end = 519/scene.frame_end = 60/' pipeline/blender/render_story.py > pipeline/blender/render_story_preview.py
+          sed -e 's/scene.frame_end = 519/scene.frame_end = 60/' -e '/scene.frame_end = 60/a scene.frame_step = 5' pipeline/blender/render_story.py > pipeline/blender/render_story_preview.py
           blender --background --python-exit-code 1 pipeline_output/protagonista_v2.blend --python pipeline/blender/render_story_preview.py
           test -s pipeline_output/story_frames/frame_0060.png
 
       - name: Encode preview MP4 with original narration
         run: |
-          ffmpeg -y -framerate 12 -start_number 1 -i pipeline_output/story_frames/frame_%04d.png -frames:v 60 -vf "scale=720:1280:flags=lanczos,fps=24,format=yuv420p" -c:v libx264 -preset veryfast -crf 22 -an pipeline_output/stickman_preview_silent.mp4
+          ffmpeg -y -pattern_type glob -framerate 2.4 -i 'pipeline_output/story_frames/frame_*.png' -vf "minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir,scale=720:1280:flags=lanczos,format=yuv420p" -t 5 -c:v libx264 -preset veryfast -crf 22 -an pipeline_output/stickman_preview_silent.mp4
           ffmpeg -y -i pipeline_output/stickman_preview_silent.mp4 -i public/assets/audio_discurso.mp3 -t 5 -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 128k -shortest -movflags +faststart pipeline_output/stickman_preview_5s.mp4
           test -s pipeline_output/stickman_preview_5s.mp4
           ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height -of json pipeline_output/stickman_preview_5s.mp4
